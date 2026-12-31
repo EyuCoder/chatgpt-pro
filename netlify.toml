@@ -4,3 +4,9 @@
 
 [build.environment]
   NODE_VERSION = "24"
+
+[[redirects]]
+  from = "https://chatgpt.eyucoder.com/*"
+  to = "https://omni.eyucoder.com/:splat"
+  status = 301
+  force = true
