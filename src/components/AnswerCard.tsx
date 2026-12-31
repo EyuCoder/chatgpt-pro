@@ -1,15 +1,18 @@
 import { Pin, RotateCcw, Square } from 'lucide-react';
-import { db, type Answer } from '../lib/db';
+import { db, type Answer, type StoredFile } from '../lib/db';
 import { retry, stop } from '../lib/engine';
 import { useLive } from '../lib/live';
 import { colorOf } from '../lib/presets';
 import { Icon, modelIcon } from './Icon';
+import { MadeFile } from './FileViews';
+import { SearchSuggestions, Sources, ToolSteps } from './ToolSteps';
 import { CopyButton } from './CopyButton';
 import { Markdown } from './Markdown';
+import { Button, Disclosure, IconButton } from './ui';
 
-export function AnswerCard({ answer, comparing, kept }: { answer: Answer; comparing: boolean; kept: boolean }) {
+export function AnswerCard({ answer, files, prompt, comparing, kept }: { answer: Answer; files: StoredFile[]; prompt: string; comparing: boolean; kept: boolean }) {
   const live = useLive(answer.id);
-  const { text, reasoning } = live ?? answer;
+  const { text, reasoning, steps = [], sources = [], suggestions, notes = [] } = live ?? answer;
   // Saved as streaming but not running here: the page was closed mid-answer.
   const interrupted = !live && answer.status === 'streaming';
 
@@ -27,13 +30,17 @@ export function AnswerCard({ answer, comparing, kept }: { answer: Answer; compar
 
       <div className="flex-1 space-y-3">
         {reasoning && (
-          <details className="text-sm text-muted">
-            <summary>{live && !text ? <span className="writing">Thinking…</span> : 'Show thinking'}</summary>
-            <p className="mt-2 max-h-80 overflow-y-auto border-l-2 border-line pl-3 whitespace-pre-wrap">{reasoning}</p>
-          </details>
+          <Disclosure label={live && !text ? <span className="writing">Thinking…</span> : 'Thinking'} className="text-sm text-muted" panelClass="pt-2 text-sm text-muted">
+            <p className="max-h-80 overflow-y-auto border-l-2 border-line pl-3 whitespace-pre-wrap">{reasoning}</p>
+          </Disclosure>
         )}
+        {steps.length > 0 && <ToolSteps steps={steps} />}
         {text && <Markdown text={text} />}
-        {live && !text && !reasoning && <p className="writing text-muted">Waiting for {answer.model.name}…</p>}
+        {files.map((f) => <MadeFile key={f.id} file={f} prompt={prompt} />)}
+        {live && !text && !reasoning && !steps.length && <p className="writing text-muted">{live.waiting ?? `Waiting for ${answer.model.name}…`}</p>}
+        {!live && suggestions && <SearchSuggestions html={suggestions} />}
+        {!live && sources.length > 0 && <Sources sources={sources} />}
+        {notes.length > 0 && <ul className="text-sm text-muted">{notes.map((n) => <li key={n}>{n}.</li>)}</ul>}
         {!live && answer.status === 'error' && <p role="alert" className="text-danger">{answer.error}</p>}
         {!live && answer.status === 'stopped' && <p className="text-sm text-muted">You stopped this answer.</p>}
         {!live && answer.cutOff && <p className="text-sm text-muted">This answer reached the model's length limit. Ask it to continue for the rest.</p>}
@@ -42,19 +49,20 @@ export function AnswerCard({ answer, comparing, kept }: { answer: Answer; compar
 
       <footer className="mt-3 -ml-2 flex flex-wrap items-center">
         {live ? (
-          <button className="btn-quiet" onClick={() => stop(answer.id)}><Square size={13} /> Stop</button>
+          <Button aria-label={`Stop ${answer.model.name}`} onClick={() => stop(answer.id)}><Square size={13} /> Stop</Button>
         ) : (
           <>
-            {text && <CopyButton text={() => text} label="Copy answer" />}
-            <button className="btn-quiet" title="Try again" aria-label="Try again" onClick={() => void retry(answer)}><RotateCcw size={15} /></button>
-            {comparing && text && (
-              <button
+            {text && <CopyButton text={() => text} label={`Copy the answer from ${answer.model.name}`} />}
+            <IconButton label={`Ask ${answer.model.name} again`} onClick={() => retry(answer)}><RotateCcw size={15} /></IconButton>
+            {comparing && (text || files.length > 0) && (
+              <Button
+                aria-label={`${kept ? 'Building' : 'Build'} on this answer from ${answer.model.name}`}
                 aria-pressed={kept}
                 title="Every model will build on this answer from here"
-                className={`btn-quiet ${kept ? 'bg-action text-action-ink hover:bg-action hover:text-action-ink' : ''}`}
+                className={kept ? 'bg-action text-action-ink hover:bg-action hover:text-action-ink' : ''}
                 onClick={() => void db.turns.update(answer.turnId, { keptAnswerId: kept ? undefined : answer.id })}>
                 <Pin size={14} /> {kept ? 'Building on this' : 'Build on this'}
-              </button>
+              </Button>
             )}
             {answer.status === 'done' && answer.ms !== undefined && (
               <span className="ml-auto pl-2 text-xs text-muted">

@@ -1,3 +1,4 @@
+@import '@ui-sdk/core/layer.css';
 @import 'tailwindcss';
 
 :root {
@@ -66,13 +67,33 @@
   body { @apply bg-page text-ink font-sans antialiased; }
   button:not(:disabled), summary { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
-  dialog::backdrop { background: rgb(8 24 18 / 0.55); }
 }
 
 @layer components {
-  .btn-main { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-action px-4 py-2 font-semibold text-action-ink hover:brightness-105 disabled:opacity-50; }
-  .btn-quiet { @apply inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted hover:bg-hover hover:text-ink disabled:opacity-50; }
+  .btn-main { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-action px-4 py-2 font-semibold text-action-ink hover:brightness-105 disabled:opacity-50 data-disabled:cursor-default data-disabled:opacity-50; }
+  .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 font-semibold text-surface hover:brightness-110; background: var(--danger); }
+  .btn-main:active, .btn-quiet:active, .btn-danger:active { scale: 0.97; }
+  .btn-quiet { @apply inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted hover:bg-hover hover:text-ink disabled:opacity-50 data-disabled:cursor-default data-disabled:opacity-50; }
   .field { @apply w-full rounded-lg border border-line bg-page px-3 py-2 text-base text-ink placeholder:text-muted; }
+  .tip { @apply pointer-events-none rounded-md bg-ink px-2 py-1 text-xs text-page; transition: opacity 120ms; }
+  .tip[data-starting-style], .tip[data-ending-style] { opacity: 0; }
+  .tip[data-instant] { transition: none; }
+
+  .overlay { @apply fixed inset-0; background: rgb(8 24 18 / 0.55); transition: opacity 160ms; }
+  .overlay[data-starting-style], .overlay[data-ending-style] { opacity: 0; }
+  .popin { transform-origin: var(--transform-origin, center); transition: opacity 160ms ease-out, scale 160ms ease-out; }
+  .popin:focus-visible { outline: none; }
+  .popin[data-starting-style], .popin[data-ending-style] { opacity: 0; scale: 0.97; }
+
+  .fold { overflow: clip; height: var(--collapsible-panel-height); transition: height 180ms ease-out; }
+  .fold[data-starting-style], .fold[data-ending-style] { height: 0; }
+
+  .toasts { @apply fixed top-4 left-1/2 z-50 w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2; height: calc(var(--toast-stack-height) + var(--toast-count) * 8px); }
+  .toast { @apply absolute inset-x-0 top-0 flex items-start gap-2 rounded-xl border border-line bg-surface py-3 pr-2 pl-4 shadow-lg; translate: var(--toast-swipe-x, 0px) calc(var(--toast-offset) + var(--toast-index) * 8px); transition: translate 200ms ease-out, opacity 200ms; }
+  .toast[data-type='error'] { border-left: 4px solid var(--danger); }
+  .toast[data-starting-style], .toast[data-ending-style] { opacity: 0; }
+  .toast[data-swiping] { transition: none; }
+
   .secret:not(:placeholder-shown) { -webkit-text-security: disc; }
 
   .prose-chat { @apply leading-relaxed; overflow-wrap: anywhere; }
@@ -88,8 +109,8 @@
   .prose-chat a { @apply underline underline-offset-2; }
   .prose-chat blockquote { @apply border-l-2 border-line pl-4 text-muted; }
   .prose-chat hr { @apply border-line; }
-  .prose-chat table { @apply block overflow-x-auto text-sm; border-collapse: collapse; }
-  .prose-chat th, .prose-chat td { @apply border border-line px-3 py-1.5 text-left; }
+  .prose-chat table { @apply block overflow-x-auto text-sm; border-collapse: collapse; overflow-wrap: break-word; }
+  .prose-chat th, .prose-chat td { @apply min-w-28 border border-line px-3 py-1.5 text-left; }
   .prose-chat :not(pre) > code { @apply rounded bg-code px-1 py-0.5 text-[0.9em]; }
   .prose-chat pre { @apply overflow-x-auto rounded-lg bg-code p-4 text-sm leading-normal; overflow-wrap: normal; }
 }
@@ -102,4 +123,7 @@
 
 .writing { animation: writing 1.2s ease-in-out infinite; }
 @keyframes writing { 50% { opacity: 0.35; } }
-@media (prefers-reduced-motion: reduce) { .writing { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .writing { animation: none; }
+  .popin, .fold, .overlay, .tip, .toast { transition: none; }
+}

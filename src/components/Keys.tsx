@@ -1,22 +1,22 @@
 import { ExternalLink } from 'lucide-react';
-import { useState, type ComponentProps, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { connections, fromPreset, normalizeBaseURL, removeConnection, saveConnection, type Connection } from '../lib/connections';
 import { newId } from '../lib/db';
 import { explainError } from '../lib/errors';
+import { dropIndexes } from '../lib/library';
 import { instructions, saveInstructions } from '../lib/instructions';
 import { cacheModels, fetchModels, isRetired, modelLists } from '../lib/models';
 import { LOCAL_SERVERS, PRESETS, presetById, type Preset } from '../lib/presets';
-import { Dialog } from './Dialog';
 import { connectionIcon, Icon } from './Icon';
+import { Button, Checkbox, Input, SecretInput, Textarea } from './ui';
 
-export function Keys({ start, onClose }: { start?: string; onClose: () => void }) {
+export function Keys({ start }: { start?: string }) {
   const list = connections.use();
   const [editing, setEditing] = useState<string | undefined>(start);
   const [note, setNote] = useState(instructions.get());
   const unused = PRESETS.filter((p) => !list.some((c) => c.id === p.id));
 
   return (
-    <Dialog title="Keys and settings" onClose={onClose}>
       <div className="space-y-6 overflow-y-auto px-5 pb-6">
         <p className="text-sm text-muted">
           Keys stay in this browser and go only to the provider they belong to. OmniChat has no server. On a shared
@@ -59,20 +59,19 @@ export function Keys({ start, onClose }: { start?: string; onClose: () => void }
         <section>
           <label className="font-semibold" htmlFor="instructions">Instructions for every model</label>
           <p className="mb-2 text-sm text-muted">Sent with each message. Leave empty to use each model as it comes.</p>
-          <textarea id="instructions" className="field min-h-24" value={note} placeholder="For example: Keep answers short and use metric units." onChange={(e) => { setNote(e.target.value); saveInstructions(e.target.value); }} />
+          <Textarea id="instructions" autoResize className="max-h-64 min-h-24" value={note} placeholder="For example: Keep answers short and use metric units." onChange={(e) => { setNote(e.target.value); saveInstructions(e.target.value); }} />
         </section>
       </div>
-    </Dialog>
   );
 }
 
 function Row({ icon, name, detail, onClick }: { icon: string; name: string; detail?: string; onClick: () => void }) {
   return (
-    <button className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-hover" onClick={onClick}>
+    <Button look="bare" className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-hover" onClick={onClick}>
       <Icon name={icon} />
       <span className="font-medium">{name}</span>
       <span className="ml-auto text-right text-sm text-muted">{detail}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -92,6 +91,13 @@ function Connected({ connection: c, editing, setEditing }: { connection: Connect
     }
   };
 
+  const remove = async () => {
+    setStatus('Removing…');
+    // Deleting document copies from the provider needs the key, so do that first.
+    await dropIndexes({ connectionId: c.id }).catch(() => {});
+    removeConnection(c.id);
+  };
+
   return (
     <li className="py-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2">
@@ -101,9 +107,9 @@ function Connected({ connection: c, editing, setEditing }: { connection: Connect
           {count === 1 ? '1 model' : `${count} models`}{!c.remember && ', until this tab closes'}
         </span>
         <span className="ml-auto flex">
-          <button className="btn-quiet" onClick={refresh}>Refresh</button>
-          <button className="btn-quiet" onClick={() => setEditing(editing ? undefined : c.id)}>Change</button>
-          <button className="btn-quiet hover:text-danger" onClick={() => removeConnection(c.id)}>Remove</button>
+          <Button aria-label={`Refresh ${c.name}`} onClick={refresh}>Refresh</Button>
+          <Button aria-label={`Change ${c.name}`} onClick={() => setEditing(editing ? undefined : c.id)}>Change</Button>
+          <Button aria-label={`Remove ${c.name}`} data-agent-confirm={`Removes your ${c.name} key from this browser`} className="hover:text-danger" onClick={remove}>Remove</Button>
         </span>
       </div>
       {status && <p role="status" className="px-2 pt-1 text-sm text-muted">{status}</p>}
@@ -114,35 +120,9 @@ function Connected({ connection: c, editing, setEditing }: { connection: Connect
   );
 }
 
-function Remember({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" className="size-4 accent-[var(--frame)]" checked={value} onChange={(e) => onChange(e.target.checked)} />
-      Remember on this device
-    </label>
-  );
-}
-
-/**
- * Masks a key without type="password", which makes browsers offer to save it as a login
- * (and sync it to the user's account). The data attributes tell password managers to skip it.
- */
-function SecretInput(props: ComponentProps<'input'>) {
-  return (
-    <input
-      {...props}
-      type="text"
-      className="field secret"
-      autoComplete="off"
-      autoCorrect="off"
-      autoCapitalize="none"
-      spellCheck={false}
-      data-1p-ignore
-      data-lpignore="true"
-      data-bwignore
-    />
-  );
-}
+const Remember = ({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) => (
+  <Checkbox checked={value} onChange={onChange}>Remember on this device</Checkbox>
+);
 
 function KeyForm({ preset, remember: initial = true, onDone }: { preset: Preset; remember?: boolean; onDone: () => void }) {
   const [key, setKey] = useState('');
@@ -174,7 +154,7 @@ function KeyForm({ preset, remember: initial = true, onDone }: { preset: Preset;
         <a className="inline-flex items-center gap-1 text-sm underline underline-offset-2" href={preset.keyUrl} target="_blank" rel="noreferrer">
           Get a key <ExternalLink size={13} />
         </a>
-        <button className="btn-main ml-auto" disabled={!key.trim() || busy}>{busy ? 'Checking…' : 'Save key'}</button>
+        <Button type="submit" look="main" className="ml-auto" disabled={!key.trim() || busy}>{busy ? 'Checking…' : 'Save key'}</Button>
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     </form>
@@ -221,8 +201,8 @@ function CustomForm({ existing, start, onDone }: { existing?: Connection; start?
 
   return (
     <form onSubmit={submit} className="space-y-3 px-2 pt-2 pb-3">
-      <input className="field" aria-label="Name" placeholder="Name, such as Ollama" value={name} onChange={(e) => setName(e.target.value)} autoFocus data-autofocus />
-      <input className="field" aria-label="Address" placeholder="http://localhost:11434/v1" inputMode="url" value={url} onChange={(e) => { setUrl(e.target.value); setUnlisted(false); }} />
+      <Input aria-label="Name" placeholder="Name, such as Ollama" value={name} onChange={(e) => setName(e.target.value)} autoFocus data-autofocus />
+      <Input aria-label="Address" placeholder="http://localhost:11434/v1" inputMode="url" value={url} onChange={(e) => { setUrl(e.target.value); setUnlisted(false); }} />
       <SecretInput aria-label="Key" placeholder={existing?.apiKey ? 'Leave empty to keep the saved key' : 'Key, if it needs one'} value={key} onChange={(e) => setKey(e.target.value)} />
       {/* Ollama already allows pages served from this computer. */}
       {!['localhost', '127.0.0.1'].includes(location.hostname) && (
@@ -230,7 +210,7 @@ function CustomForm({ existing, start, onDone }: { existing?: Connection; start?
       )}
       <div className="flex flex-wrap items-center gap-4">
         <Remember value={remember} onChange={setRemember} />
-        <button className="btn-main ml-auto" disabled={!name.trim() || !url.trim() || busy}>{busy ? 'Checking…' : unlisted ? 'Save anyway' : 'Save endpoint'}</button>
+        <Button type="submit" look="main" className="ml-auto" disabled={!name.trim() || !url.trim() || busy}>{busy ? 'Checking…' : unlisted ? 'Save anyway' : 'Save endpoint'}</Button>
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     </form>

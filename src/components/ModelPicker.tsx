@@ -1,10 +1,11 @@
-import { Check, ChevronRight } from 'lucide-react';
+import { Toggle } from '@ui-sdk/react/toggle';
+import { Check } from 'lucide-react';
 import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import { connections, type Connection } from '../lib/connections';
 import { modelKey, type ModelRef } from '../lib/db';
 import { isRetired, makerOf, modelLists, retirementLabel, type ModelInfo } from '../lib/models';
-import { Dialog } from './Dialog';
 import { connectionIcon, Icon } from './Icon';
+import { Button, Disclosure, Input } from './ui';
 
 export const MAX_MODELS = 4;
 /** Longest list drawn at once, to keep typing in the search smooth. */
@@ -80,7 +81,7 @@ export function ModelPicker({ lineup, onChange, onClose, onAddKey }: {
         const on = picked.has(modelKey(ref));
         const label = retirementLabel(m);
         return (
-          <button key={m.id} aria-pressed={on} disabled={full && !on} onClick={() => toggle(ref)}
+          <Toggle key={m.id} pressed={on} disabled={full && !on} onPressedChange={() => toggle(ref)}
             className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-hover disabled:opacity-40">
             <span className={`grid size-5 shrink-0 place-items-center rounded border ${on ? 'border-action bg-action text-action-ink' : 'border-line'}`}>
               {on && <Check size={14} strokeWidth={3} />}
@@ -93,7 +94,7 @@ export function ModelPicker({ lineup, onChange, onClose, onAddKey }: {
               {label && <span title={m.replacement && `Suggested instead: ${m.replacement}`} className="rounded bg-warn px-1.5 py-0.5 font-medium text-warn-ink">{label}</span>}
               {m.context ? <span>{formatContext(m.context)} context</span> : null}
             </span>
-          </button>
+          </Toggle>
         );
       })}
       {models.length > SHOWN && <p className="px-2 py-1 text-sm text-muted">Showing {SHOWN} of {models.length}. Search to find the rest.</p>}
@@ -106,9 +107,9 @@ export function ModelPicker({ lineup, onChange, onClose, onAddKey }: {
   const visible = groups.filter((g) => !searching || g.models.length);
 
   return (
-    <Dialog title="Choose models" onClose={onClose}>
+    <>
       <div className="px-5 pb-3">
-        <input className="field" type="search" autoFocus data-autofocus placeholder="Search all models" aria-label="Search models" value={query}
+        <Input type="search" data-autofocus placeholder="Search all models" aria-label="Search models" value={query}
           onChange={(e) => { if (!e.target.value.trim() !== !typed) setToggled({}); setQuery(e.target.value); }} />
         <p className="mt-2 text-sm text-muted">
           Pick one to chat, or up to {MAX_MODELS} to compare their answers side by side. {lineup.length} picked.
@@ -139,19 +140,19 @@ export function ModelPicker({ lineup, onChange, onClose, onAddKey }: {
         {typed && (
           <div className="mt-2 border-t border-line pt-2">
             {list.filter((c) => !lists[c.id]?.models.some((m) => m.id === typed)).map((c) => (
-              <button key={c.id} disabled={full} className="w-full rounded-lg px-2 py-1.5 text-left text-sm text-muted hover:bg-hover disabled:opacity-40"
+              <Button key={c.id} disabled={full} className="w-full !justify-start text-left"
                 onClick={() => { toggle(toRef(c, typed, typed)); setToggled({}); setQuery(''); }}>
                 Use the exact name “{typed}” with {c.name}
-              </button>
+              </Button>
             ))}
           </div>
         )}
       </div>
       <footer className="flex items-center justify-between border-t border-line px-5 py-3">
-        <button className="btn-quiet" onClick={onAddKey}>Add another provider</button>
-        <button className="btn-main" onClick={onClose}>Done</button>
+        <Button onClick={onAddKey}>Add another provider</Button>
+        <Button look="main" onClick={onClose}>Done</Button>
       </footer>
-    </Dialog>
+    </>
   );
 }
 
@@ -165,19 +166,25 @@ function Section({ icon, name, count, picked, open, nested, onToggle, children }
   onToggle: () => void;
   children: ReactNode;
 }) {
-  const Heading = nested ? 'h4' : 'h3';
   return (
     <section>
-      <Heading>
-        <button aria-expanded={open} onClick={onToggle} className={`flex w-full items-center gap-2.5 rounded-lg px-2 text-left hover:bg-hover ${nested ? 'py-1.5' : 'py-2.5 font-semibold'}`}>
-          <ChevronRight size={16} className={`shrink-0 text-muted transition-transform motion-reduce:transition-none ${open ? 'rotate-90' : ''}`} />
-          <Icon name={icon} />
-          <span className="truncate">{name}</span>
-          <span className="text-sm font-normal text-muted">{count}</span>
-          {picked > 0 && <span className="ml-auto shrink-0 text-sm font-medium">{picked} picked</span>}
-        </button>
-      </Heading>
-      {open && <div className="mb-2 ml-4 border-l border-line pl-2">{children}</div>}
+      <div>
+        <Disclosure
+          open={open}
+          onToggle={onToggle}
+          className={`w-full rounded-lg px-2 hover:bg-hover ${nested ? 'py-1.5' : 'py-2.5 font-semibold'}`}
+          panelClass="mb-2 ml-4 border-l border-line pl-2 font-normal"
+          label={
+            <>
+              <Icon name={icon} />
+              <span className="truncate">{name}</span>
+              <span className="text-sm font-normal text-muted">{count}</span>
+              {picked > 0 && <span className="ml-auto shrink-0 text-sm font-medium">{picked} picked</span>}
+            </>
+          }>
+          {children}
+        </Disclosure>
+      </div>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import { Server } from 'lucide-react';
 import { connectionById } from '../lib/connections';
 import type { ModelRef } from '../lib/db';
-import { makerOf } from '../lib/models';
+import { isOllama, makerOf } from '../lib/models';
 
 // Bundled at build time from src/icons, so the markup is ours and nothing is fetched.
 const files = import.meta.glob<string>('../icons/*.svg', { query: '?raw', import: 'default', eager: true });
@@ -24,7 +24,7 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
 export function connectionIcon(c?: { presetId: string; name: string; baseURL?: string }): string {
   if (!c) return 'custom';
   if (c.presetId !== 'custom') return c.presetId;
-  if (/ollama/i.test(c.name) || c.baseURL?.includes(':11434')) return 'ollama';
+  if (isOllama(c)) return 'ollama';
   if (/lm ?studio/i.test(c.name) || c.baseURL?.includes(':1234/')) return 'lmstudio';
   return 'custom';
 }

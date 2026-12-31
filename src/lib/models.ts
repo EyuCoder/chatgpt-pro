@@ -12,6 +12,8 @@ export interface ModelInfo {
   /** YYYY-MM-DD, when it stops working. */
   retires?: string;
   replacement?: string;
+  /** What the provider says it can do. Missing means it didn't say. */
+  can?: { image?: boolean; pdf?: boolean; search?: boolean; page?: boolean; code?: boolean };
 }
 
 type Raw = Record<string, any>;
@@ -26,9 +28,25 @@ export function parseModels(connection: Pick<Connection, 'kind' | 'presetId'>, b
     models = rows
       .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
       .map((m) => ({ id: String(m.name).replace(/^models\//, ''), name: m.displayName ?? m.name, context: m.inputTokenLimit }))
-      .filter((m) => !NOT_CHAT.test(m.id));
+      .filter((m) => !NOT_CHAT.test(m.id) || makesImages(m.id));
   } else if (connection.kind === 'anthropic') {
-    models = rows.map((m) => ({ id: m.id, name: m.display_name ?? m.id, context: m.max_input_tokens }));
+    models = rows.map((m) => {
+      const c = m.capabilities;
+      return {
+        id: m.id,
+        name: m.display_name ?? m.id,
+        context: m.max_input_tokens,
+        can: c
+          ? {
+              image: c.image_input?.supported,
+              pdf: c.pdf_input?.supported,
+              search: c.server_tools?.web_search?.supported,
+              page: c.server_tools?.web_fetch?.supported,
+              code: c.server_tools?.code_execution?.supported,
+            }
+          : undefined,
+      };
+    });
   } else {
     models = rows
       .filter((m) => {
@@ -40,12 +58,26 @@ export function parseModels(connection: Pick<Connection, 'kind' | 'presetId'>, b
         // A custom server's names are its own, so don't guess from them.
         return connection.presetId === 'custom' || !NOT_CHAT.test(m.id);
       })
-      .map((m) => ({ id: m.id, name: m.display_name ?? (connection.presetId === 'mistral' ? m.id : m.name) ?? m.id, context: m.context_length ?? m.context_window }));
+      .map((m) => ({ id: m.id, name: m.display_name ?? (connection.presetId === 'mistral' ? m.id : m.name) ?? m.id, context: m.context_length ?? m.context_window, can: readInputs(m) }));
   }
   const notices = new Map(rows.map((m) => [String(m.id ?? m.name).replace(/^models\//, ''), readRetirement(connection.presetId, m)]));
   const unique = new Map(models.filter((m) => m.id).map((m) => [m.id, { ...m, ...notices.get(m.id) }]));
   return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 }
+
+/** OpenRouter lists what each model accepts. */
+function readInputs(m: Raw): ModelInfo['can'] {
+  const inputs = m.architecture?.input_modalities;
+  if (Array.isArray(inputs)) return { image: inputs.includes('image'), pdf: inputs.includes('file') };
+  if (m.capabilities && 'vision' in m.capabilities) return { image: !!m.capabilities.vision };
+  return undefined;
+}
+
+/** Gemini's image models chat too, and answer with pictures. */
+export const makesImages = (id: string) => /^gemini.*(image|nano-banana)/.test(id);
+
+export const modelInfo = (ref: { connectionId: string; modelId: string }) =>
+  modelLists.get()[ref.connectionId]?.models.find((m) => m.id === ref.modelId);
 
 /** Each provider reports shutdowns its own way; some only on a web page. */
 function readRetirement(presetId: string, m: Raw): Pick<ModelInfo, 'deprecated' | 'retires' | 'replacement'> {
@@ -105,7 +137,24 @@ export async function fetchModels(c: Connection): Promise<ModelInfo[]> {
   // OpenRouter's model list is public, so it says nothing about the key.
   if (c.presetId === 'openrouter') await getJSON(c, '/key');
   const query = c.kind === 'anthropic' ? '?limit=1000' : c.kind === 'google' ? '?pageSize=1000' : '';
-  return parseModels(c, await getJSON(c, `/models${query}`));
+  const models = parseModels(c, await getJSON(c, `/models${query}`));
+  return isOllama(c) ? addOllamaAbilities(c, models) : models;
+}
+
+export const isOllama = (c: { name: string; baseURL?: string }) => /ollama/i.test(c.name) || !!c.baseURL?.includes(':11434');
+
+/** Ollama's own list says which models can see; its OpenAI-style one doesn't. */
+async function addOllamaAbilities(c: Connection, models: ModelInfo[]) {
+  try {
+    const { models: tags } = await getJSON({ ...c, baseURL: new URL(c.baseURL).origin }, '/api/tags');
+    const abilities = new Map<string, string[]>(tags.map((t: Raw) => [t.name, t.capabilities]));
+    return models.map((m) => {
+      const list = abilities.get(m.id);
+      return Array.isArray(list) ? { ...m, can: { image: list.includes('vision') } } : m;
+    });
+  } catch {
+    return models;
+  }
 }
 
 interface CachedList {
@@ -113,7 +162,7 @@ interface CachedList {
   fetchedAt: number;
 }
 // The number changes when saved lists lack something new, so they are fetched again.
-const KEY = 'omnichat.models.3';
+const KEY = 'omnichat.models.4';
 const DAY = 86_400_000;
 
 export const modelLists = createStore<Record<string, CachedList>>(
