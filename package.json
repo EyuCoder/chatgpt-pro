@@ -31,6 +31,7 @@
     "@fontsource-variable/schibsted-grotesk": "^6.0.2",
     "@ui-sdk/core": "0.1.0-beta.26",
     "@ui-sdk/react": "0.1.0-beta.26",
+    "@vercel/analytics": "^2.0.1",
     "ai": "^7.1.23",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",

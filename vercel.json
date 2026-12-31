@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "pnpm build",
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "chatgpt.eyucoder.com" }],
+      "destination": "https://omni.eyucoder.com/:path*",
+      "permanent": true
+    }
+  ]
+}

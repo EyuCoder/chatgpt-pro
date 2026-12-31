@@ -6,9 +6,11 @@ import { App } from './App';
 import { sweepIndexes } from './lib/library';
 import { migrateLegacy } from './lib/legacy';
 import { refreshStaleModels } from './lib/models';
+import { startAnalytics } from './lib/analytics';
 import { applyTheme } from './lib/theme';
 
 applyTheme();
+startAnalytics();
 for (const old of ['omnichat.models', 'omnichat.models.2', 'omnichat.models.3']) localStorage.removeItem(old); // older cache formats
 void migrateLegacy()
   .catch((error) => console.error('Could not bring over the old chat', error))
