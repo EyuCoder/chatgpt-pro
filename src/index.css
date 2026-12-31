@@ -1,23 +1,98 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
-body {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+:root {
+  --page: #f1f5f2;
+  --surface: #ffffff;
+  --ink: #14251e;
+  --muted: #586b62;
+  --line: #d5dfd9;
+  --hover: #e4ece7;
+  --code: #e9f0ec;
+  --danger: #b3362b;
+  --frame: #133a2e;
+  --frame-ink: #eaf3ee;
+  --frame-muted: #a3c2b4;
+  --frame-hover: #1f4d3e;
+  --action: #f3b42f;
+  --action-ink: #2a1d00;
+  --hl-key: #7a3fa0;
+  --hl-str: #1b7a4b;
+  --hl-num: #a5521a;
+  --hl-fn: #2458a8;
+}
+[data-theme='dark'] {
+  --page: #17231e;
+  --surface: #1f2e28;
+  --ink: #e6efea;
+  --muted: #9bb0a6;
+  --line: #34473f;
+  --hover: #2a3c34;
+  --code: #14201b;
+  --danger: #f08b7f;
+  --frame: #0f2c23;
+  --hl-key: #cba2ea;
+  --hl-str: #8ed3a8;
+  --hl-num: #f0b07c;
+  --hl-fn: #94bdf5;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-hover: var(--hover);
+  --color-code: var(--code);
+  --color-danger: var(--danger);
+  --color-frame: var(--frame);
+  --color-frame-ink: var(--frame-ink);
+  --color-frame-muted: var(--frame-muted);
+  --color-frame-hover: var(--frame-hover);
+  --color-action: var(--action);
+  --color-action-ink: var(--action-ink);
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { @apply bg-page text-ink font-sans antialiased; }
+  button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+  dialog::backdrop { background: rgb(8 24 18 / 0.55); }
 }
 
 @layer components {
-  .tabs-boxed .tab-active {
-    @apply bg-slate-800 bg-opacity-50 text-slate-200 !important;
-  }
+  .btn-main { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-action px-4 py-2 font-semibold text-action-ink hover:brightness-105 disabled:opacity-50; }
+  .btn-quiet { @apply inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted hover:bg-hover hover:text-ink disabled:opacity-50; }
+  .field { @apply w-full rounded-lg border border-line bg-page px-3 py-2 text-base text-ink placeholder:text-muted; }
+
+  .prose-chat { @apply leading-relaxed; overflow-wrap: anywhere; }
+  .prose-chat > * + * { margin-top: 0.8em; }
+  .prose-chat h1, .prose-chat h2, .prose-chat h3, .prose-chat h4 { @apply font-semibold leading-snug; margin-top: 1.3em; }
+  .prose-chat h1 { font-size: 1.35em; }
+  .prose-chat h2 { font-size: 1.2em; }
+  .prose-chat h3 { font-size: 1.08em; }
+  .prose-chat > :first-child { margin-top: 0; }
+  .prose-chat ul { @apply list-disc pl-5; }
+  .prose-chat ol { @apply list-decimal pl-6; }
+  .prose-chat li + li, .prose-chat li > * + * { margin-top: 0.3em; }
+  .prose-chat a { @apply underline underline-offset-2; }
+  .prose-chat blockquote { @apply border-l-2 border-line pl-4 text-muted; }
+  .prose-chat hr { @apply border-line; }
+  .prose-chat table { @apply block overflow-x-auto text-sm; border-collapse: collapse; }
+  .prose-chat th, .prose-chat td { @apply border border-line px-3 py-1.5 text-left; }
+  .prose-chat :not(pre) > code { @apply rounded bg-code px-1 py-0.5 text-[0.9em]; }
+  .prose-chat pre { @apply overflow-x-auto rounded-lg bg-code p-4 text-sm leading-normal; overflow-wrap: normal; }
 }
 
-::-webkit-scrollbar {
-  @apply w-1 bg-transparent;
-}
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-type { color: var(--hl-key); }
+.hljs-string, .hljs-attr, .hljs-addition { color: var(--hl-str); }
+.hljs-number, .hljs-meta, .hljs-symbol { color: var(--hl-num); }
+.hljs-title, .hljs-built_in, .hljs-name { color: var(--hl-fn); }
+.hljs-comment, .hljs-quote { color: var(--muted); }
 
-::-webkit-scrollbar-thumb {
-  @apply bg-light-grey dark:bg-dark-grey rounded-xl;
-}
+.writing { animation: writing 1.2s ease-in-out infinite; }
+@keyframes writing { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .writing { animation: none; } }

@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "omnichat", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5199", "--strictPort"], "port": 5199 },
+    { "name": "omnichat-built", "runtimeExecutable": "npm", "runtimeArgs": ["run", "preview", "--", "--port", "5198", "--strictPort"], "port": 5198 },
+    { "name": "fake-provider", "runtimeExecutable": "node", "runtimeArgs": ["tests/fake-provider.mjs"], "port": 4141 }
+  ]
+}
