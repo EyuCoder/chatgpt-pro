@@ -60,7 +60,7 @@ function Contents({ chatId, onOpen, onKeys }: Props) {
           {mode === 'dark' ? <Sun size={16} /> : <Moon size={16} />} {mode === 'dark' ? 'Light theme' : 'Dark theme'}
         </Button>
         <p className="flex gap-3 px-3 pt-2 text-frame-muted">
-          <a className="hover:text-frame-ink" href="https://github.com/EyuCoder/chatgpt-pro" target="_blank" rel="noreferrer">GitHub</a>
+          <a className="hover:text-frame-ink" href="https://github.com/EyuCoder/omni" target="_blank" rel="noreferrer">GitHub</a>
           <a className="hover:text-frame-ink" href="https://www.buymeacoffee.com/eyuel" target="_blank" rel="noreferrer">Support this project</a>
         </p>
       </div>
