@@ -4,6 +4,15 @@ Chat with any AI model from your browser, using your own API keys. Send one mess
 
 There is no server. Your browser talks directly to each provider.
 
+**[Open OmniChat](https://chatgpt.eyucoder.com)**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png" />
+  <img src="docs/screenshot-light.png" alt="OmniChat showing GPT, Claude and Gemini answering the same travel question side by side" />
+</picture>
+
+<sub>Sample conversation.</sub>
+
 ## Features
 
 - OpenAI, Anthropic, Google, OpenRouter, Groq, Mistral, DeepSeek, xAI, Together, Fireworks and Cohere
