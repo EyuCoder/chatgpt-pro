@@ -28,15 +28,17 @@ There is no server. Your browser talks directly to each provider.
 
 ## Start
 
+This project uses [pnpm](https://pnpm.io/installation) and Node 22.13 or newer.
+
 ```bash
-npm install
+pnpm install
 ```
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
-Other commands: `npm test`, `npm run typecheck`, `npm run build`.
+Other commands: `pnpm test`, `pnpm typecheck`, `pnpm build`.
 
 The build in `dist/` is a static site, so it can be hosted anywhere.
 
@@ -114,7 +116,7 @@ API keys are hidden from it, and deleting a chat or a key needs a person. It is 
 To give a coding agent the UI SDK skill:
 
 ```bash
-npx skills@latest add vercel-labs/ui --skill ui-sdk
+pnpm dlx skills@latest add vercel-labs/ui --skill ui-sdk
 ```
 
 ## Support

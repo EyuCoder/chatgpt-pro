@@ -4,6 +4,10 @@
   "type": "module",
   "private": true,
   "license": "Apache-2.0",
+  "packageManager": "pnpm@11.17.0",
+  "engines": {
+    "node": ">=22.13"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/EyuCoder/chatgpt-pro"
@@ -15,7 +19,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build",
+    "build": "pnpm typecheck && vite build",
     "test": "vitest run",
     "preview": "vite preview"
   },
@@ -30,7 +34,7 @@
     "ai": "^7.1.23",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
-    "lucide-react": "^1.98.0",
+    "lucide-react": "^1.97.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -52,8 +56,5 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
-  },
-  "engines": {
-    "node": ">=22.13"
   }
 }
