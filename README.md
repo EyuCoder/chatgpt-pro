@@ -63,7 +63,7 @@ They work with a key from that provider, not through OpenRouter. If a chosen mod
 
 - Keys are stored in this browser's local storage, unencrypted. Turn off **Remember on this device** to keep a key only until the tab closes.
 - A key is sent only to the provider it belongs to.
-- The built page runs only its own scripts, loads no remote images and has no analytics. A browser extension that can read pages can still read your keys.
+- The built page runs only scripts from its own address and loads no remote images. omni.eyucoder.com counts visits with Vercel Web Analytics, without cookies, and never sends chats, keys or chat addresses. Copies hosted elsewhere have no analytics. A browser extension that can read pages can still read your keys.
 - Set a spending limit with each provider.
 
 If you host it yourself, serve it over https.
