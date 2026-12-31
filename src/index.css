@@ -13,6 +13,8 @@
   --frame-ink: #eaf3ee;
   --frame-muted: #a3c2b4;
   --frame-hover: #1f4d3e;
+  --warn: #fbeac2;
+  --warn-ink: #664500;
   --action: #f3b42f;
   --action-ink: #2a1d00;
   --hl-key: #7a3fa0;
@@ -29,6 +31,8 @@
   --hover: #2a3c34;
   --code: #14201b;
   --danger: #f08b7f;
+  --warn: #443614;
+  --warn-ink: #f5d68c;
   --frame: #0f2c23;
   --hl-key: #cba2ea;
   --hl-str: #8ed3a8;
@@ -51,6 +55,8 @@
   --color-frame-ink: var(--frame-ink);
   --color-frame-muted: var(--frame-muted);
   --color-frame-hover: var(--frame-hover);
+  --color-warn: var(--warn);
+  --color-warn-ink: var(--warn-ink);
   --color-action: var(--action);
   --color-action-ink: var(--action-ink);
 }
@@ -67,6 +73,7 @@
   .btn-main { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-action px-4 py-2 font-semibold text-action-ink hover:brightness-105 disabled:opacity-50; }
   .btn-quiet { @apply inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted hover:bg-hover hover:text-ink disabled:opacity-50; }
   .field { @apply w-full rounded-lg border border-line bg-page px-3 py-2 text-base text-ink placeholder:text-muted; }
+  .secret:not(:placeholder-shown) { -webkit-text-security: disc; }
 
   .prose-chat { @apply leading-relaxed; overflow-wrap: anywhere; }
   .prose-chat > * + * { margin-top: 0.8em; }

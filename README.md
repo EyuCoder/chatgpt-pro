@@ -9,6 +9,7 @@ There is no server. Your browser talks directly to each provider.
 - OpenAI, Anthropic, Google, OpenRouter, Groq, Mistral, DeepSeek, xAI, Together, Fireworks and Cohere
 - Custom endpoints: Ollama, LM Studio, or any OpenAI-compatible server
 - Live model lists with search, so new models appear without an update
+- Models that are being retired are flagged with their date, and hidden once it passes
 - Change models mid-chat. A new model sees the whole conversation
 - Compare answers, then choose one for every model to build on
 - Stop, retry, edit and copy
@@ -39,13 +40,13 @@ If you host it yourself, serve it over https.
 
 ## Local models
 
-Ollama has to allow requests from the page. For the dev server:
+Pick **Ollama** or **LM Studio** under **Keys and settings**. The address is already filled in and no key is needed.
+
+Ollama allows pages on `localhost` by default. To use it from a site you host elsewhere, allow that site and restart Ollama:
 
 ```bash
-OLLAMA_ORIGINS=http://localhost:5173 ollama serve
+OLLAMA_ORIGINS=https://chat.example.com ollama serve
 ```
-
-Then add a custom endpoint with the address `http://localhost:11434/v1`.
 
 ## Try it without a key
 
@@ -60,6 +61,7 @@ Then add a custom endpoint with the address `http://localhost:4141/v1`.
 | Path | What it does |
 |---|---|
 | `src/lib/presets.ts` | The provider list. Add OpenAI-compatible providers here |
+| `src/lib/retirements.ts` | Shutdown dates for Google, Groq and DeepSeek, which don't report them. Update by hand |
 | `src/lib/llm.ts` | Connects each provider to the Vercel AI SDK |
 | `src/lib/engine.ts` | Sending, streaming, stopping, retrying and editing |
 | `src/lib/history.ts` | Decides what each model sees of the conversation |
@@ -70,5 +72,7 @@ Then add a custom endpoint with the address `http://localhost:4141/v1`.
 [Buy me a coffee](https://www.buymeacoffee.com/eyuel)
 
 ## License
+
+Provider icons are from [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT). The logos belong to their owners.
 
 Apache License 2.0. See [LICENSE](./LICENSE).

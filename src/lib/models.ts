@@ -1,11 +1,17 @@
 import { createStore, readJSON } from './store';
 import { connections, type Connection } from './connections';
 import { HttpError } from './errors';
+import { RETIREMENTS } from './retirements';
 
 export interface ModelInfo {
   id: string;
   name: string;
   context?: number;
+  /** The provider has announced this model is going away. */
+  deprecated?: boolean;
+  /** YYYY-MM-DD, when it stops working. */
+  retires?: string;
+  replacement?: string;
 }
 
 type Raw = Record<string, any>;
@@ -26,6 +32,8 @@ export function parseModels(connection: Pick<Connection, 'kind' | 'presetId'>, b
   } else {
     models = rows
       .filter((m) => {
+        // OpenRouter also lists batch-only versions, which can't answer a chat.
+        if (Array.isArray(m.endpoints) && !m.endpoints.some((e) => String(e).endsWith('/chat/completions'))) return false;
         if (m.architecture?.output_modalities) return m.architecture.output_modalities.includes('text');
         if (m.capabilities && 'completion_chat' in m.capabilities) return m.capabilities.completion_chat;
         if (connection.presetId === 'together' && m.type) return m.type === 'chat';
@@ -34,9 +42,38 @@ export function parseModels(connection: Pick<Connection, 'kind' | 'presetId'>, b
       })
       .map((m) => ({ id: m.id, name: m.display_name ?? (connection.presetId === 'mistral' ? m.id : m.name) ?? m.id, context: m.context_length ?? m.context_window }));
   }
-  const unique = new Map(models.filter((m) => m.id).map((m) => [m.id, m]));
+  const notices = new Map(rows.map((m) => [String(m.id ?? m.name).replace(/^models\//, ''), readRetirement(connection.presetId, m)]));
+  const unique = new Map(models.filter((m) => m.id).map((m) => [m.id, { ...m, ...notices.get(m.id) }]));
   return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 }
+
+/** Each provider reports shutdowns its own way; some only on a web page. */
+function readRetirement(presetId: string, m: Raw): Pick<ModelInfo, 'deprecated' | 'retires' | 'replacement'> {
+  const known = RETIREMENTS[presetId]?.[String(m.id ?? m.name).replace(/^models\//, '')];
+  const date = m.shutdown_date ?? m.retires_at ?? m.deprecation ?? m.expiration_date ?? known?.retires;
+  const deprecated = !!date || !!known || m.lifecycle === 'deprecated' || m.lifecycle === 'retired';
+  if (!deprecated) return {};
+  return {
+    deprecated,
+    retires: typeof date === 'string' ? date.slice(0, 10) : undefined,
+    replacement: m.deprecation_replacement_model ?? known?.replacement,
+  };
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** True once the shutdown date has passed. Checked when shown, so a saved list doesn't go stale. */
+export const isRetired = (m: ModelInfo, now = today()) => !!m.retires && m.retires < now;
+
+export function retirementLabel(m: ModelInfo): string | null {
+  if (!m.deprecated) return null;
+  if (!m.retires) return 'Deprecated';
+  const date = new Date(`${m.retires}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return isRetired(m) ? `Retired ${date}` : `Retires ${date}`;
+}
+
+/** "anthropic/claude-x" and "~anthropic/claude-latest" are both made by anthropic. */
+export const makerOf = (id: string) => id.replace(/^~/, '').split('/')[0];
 
 export function authHeaders(c: Connection): Record<string, string> {
   if (!c.apiKey) return {};
@@ -75,7 +112,8 @@ interface CachedList {
   models: ModelInfo[];
   fetchedAt: number;
 }
-const KEY = 'omnichat.models';
+// The number changes when saved lists lack something new, so they are fetched again.
+const KEY = 'omnichat.models.3';
 const DAY = 86_400_000;
 
 export const modelLists = createStore<Record<string, CachedList>>(

@@ -1,7 +1,8 @@
-import { ArrowUp, Plus, Square, X } from 'lucide-react';
+import { ArrowUp, Plus, Square, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { modelKey, type ModelRef } from '../lib/db';
-import { colorOf } from '../lib/presets';
+import { modelLists, retirementLabel } from '../lib/models';
+import { Icon, modelIcon } from './Icon';
 
 export function Composer({ text, setText, lineup, setLineup, busy, onSend, onStop, onPick }: {
   text: string;
@@ -13,6 +14,12 @@ export function Composer({ text, setText, lineup, setLineup, busy, onSend, onSto
   onStop: () => void;
   onPick: () => void;
 }) {
+  const lists = modelLists.use();
+  const leaving = lineup.flatMap((m) => {
+    const info = lists[m.connectionId]?.models.find((x) => x.id === m.modelId);
+    const label = info && retirementLabel(info);
+    return label ? [`${m.name}: ${label[0].toLowerCase()}${label.slice(1)}.${info.replacement ? ` ${m.provider} suggests ${info.replacement}.` : ''}`] : [];
+  });
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const el = ref.current!;
@@ -27,13 +34,19 @@ export function Composer({ text, setText, lineup, setLineup, busy, onSend, onSto
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         {lineup.map((m) => (
           <span key={modelKey(m)} title={`${m.modelId} from ${m.provider}`} className="flex max-w-full items-center gap-2 rounded-md bg-surface py-1 pr-1 pl-2 text-sm">
-            <span className="h-4 w-1 shrink-0 rounded-full" style={{ background: colorOf(m.presetId) }} />
+            <Icon name={modelIcon(m)} size={15} />
             <span className="truncate">{m.name}</span>
             <button type="button" className="rounded p-0.5 text-muted hover:text-ink" aria-label={`Remove ${m.name}`} onClick={() => setLineup(lineup.filter((x) => modelKey(x) !== modelKey(m)))}><X size={14} /></button>
           </span>
         ))}
         <button type="button" className="btn-quiet" onClick={onPick}><Plus size={15} /> {lineup.length ? 'Add or change models' : 'Choose models'}</button>
       </div>
+      {leaving.length > 0 && (
+        <div role="status" className="mb-2 flex gap-2 rounded-lg bg-warn px-3 py-2 text-sm text-warn-ink">
+          <TriangleAlert size={16} className="mt-0.5 shrink-0" />
+          <div>{leaving.map((line) => <p key={line}>{line}</p>)}</div>
+        </div>
+      )}
       <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-2 focus-within:border-muted">
         <textarea
           ref={ref}

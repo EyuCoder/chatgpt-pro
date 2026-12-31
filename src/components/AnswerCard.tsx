@@ -3,6 +3,7 @@ import { db, type Answer } from '../lib/db';
 import { retry, stop } from '../lib/engine';
 import { useLive } from '../lib/live';
 import { colorOf } from '../lib/presets';
+import { Icon, modelIcon } from './Icon';
 import { CopyButton } from './CopyButton';
 import { Markdown } from './Markdown';
 
@@ -18,7 +19,8 @@ export function AnswerCard({ answer, comparing, kept }: { answer: Answer; compar
       aria-label={`${answer.model.name} answer`}
       className={`flex min-w-0 snap-start flex-col border-t-4 bg-surface ${comparing ? 'rounded-b-xl px-4 pt-3 pb-2' : 'rounded-b-xl px-5 pt-3 pb-2'}`}
       style={{ borderColor: colorOf(answer.model.presetId) }}>
-      <header className="mb-2 flex items-baseline gap-2">
+      <header className="mb-2 flex items-center gap-2">
+        <Icon name={modelIcon(answer.model)} />
         <h3 className="truncate font-semibold">{answer.model.name}</h3>
         <span className="truncate text-sm text-muted">{answer.model.provider}</span>
       </header>

@@ -1,12 +1,13 @@
 import { ExternalLink } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState, type ComponentProps, type FormEvent } from 'react';
 import { connections, fromPreset, normalizeBaseURL, removeConnection, saveConnection, type Connection } from '../lib/connections';
 import { newId } from '../lib/db';
 import { explainError } from '../lib/errors';
 import { instructions, saveInstructions } from '../lib/instructions';
-import { cacheModels, fetchModels, modelLists } from '../lib/models';
-import { CUSTOM_COLOR, PRESETS, presetById, type Preset } from '../lib/presets';
+import { cacheModels, fetchModels, isRetired, modelLists } from '../lib/models';
+import { LOCAL_SERVERS, PRESETS, presetById, type Preset } from '../lib/presets';
 import { Dialog } from './Dialog';
+import { connectionIcon, Icon } from './Icon';
 
 export function Keys({ start, onClose }: { start?: string; onClose: () => void }) {
   const list = connections.use();
@@ -38,12 +39,18 @@ export function Keys({ start, onClose }: { start?: string; onClose: () => void }
           <ul className="divide-y divide-line">
             {unused.map((p) => (
               <li key={p.id} className="py-1">
-                <Row color={p.color} name={p.name} detail={p.note} onClick={() => setEditing(editing === p.id ? undefined : p.id)} />
+                <Row icon={p.id} name={p.name} detail={p.note} onClick={() => setEditing(editing === p.id ? undefined : p.id)} />
                 {editing === p.id && <KeyForm preset={p} onDone={() => setEditing(undefined)} />}
               </li>
             ))}
+            {LOCAL_SERVERS.filter((s) => !list.some((c) => c.baseURL === s.baseURL)).map((s) => (
+              <li key={s.id} className="py-1">
+                <Row icon={s.id} name={s.name} detail={s.note} onClick={() => setEditing(editing === s.id ? undefined : s.id)} />
+                {editing === s.id && <CustomForm start={s} onDone={() => setEditing(undefined)} />}
+              </li>
+            ))}
             <li className="py-1">
-              <Row color={CUSTOM_COLOR} name="Custom endpoint" detail="Ollama, LM Studio or any OpenAI-compatible server" onClick={() => setEditing(editing === 'custom' ? undefined : 'custom')} />
+              <Row icon="custom" name="Custom endpoint" detail="Any OpenAI-compatible server" onClick={() => setEditing(editing === 'custom' ? undefined : 'custom')} />
               {editing === 'custom' && <CustomForm onDone={() => setEditing(undefined)} />}
             </li>
           </ul>
@@ -59,10 +66,10 @@ export function Keys({ start, onClose }: { start?: string; onClose: () => void }
   );
 }
 
-function Row({ color, name, detail, onClick }: { color: string; name: string; detail?: string; onClick: () => void }) {
+function Row({ icon, name, detail, onClick }: { icon: string; name: string; detail?: string; onClick: () => void }) {
   return (
     <button className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-hover" onClick={onClick}>
-      <span className="h-5 w-1.5 shrink-0 rounded-full" style={{ background: color }} />
+      <Icon name={icon} />
       <span className="font-medium">{name}</span>
       <span className="ml-auto text-right text-sm text-muted">{detail}</span>
     </button>
@@ -70,7 +77,7 @@ function Row({ color, name, detail, onClick }: { color: string; name: string; de
 }
 
 function Connected({ connection: c, editing, setEditing }: { connection: Connection; editing: boolean; setEditing: (id?: string) => void }) {
-  const count = modelLists.use()[c.id]?.models.length ?? 0;
+  const count = modelLists.use()[c.id]?.models.filter((m) => !isRetired(m)).length ?? 0;
   const [status, setStatus] = useState('');
   const preset = presetById(c.presetId);
 
@@ -88,7 +95,7 @@ function Connected({ connection: c, editing, setEditing }: { connection: Connect
   return (
     <li className="py-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2">
-        <span className="h-5 w-1.5 rounded-full" style={{ background: preset?.color ?? CUSTOM_COLOR }} />
+        <Icon name={connectionIcon(c)} />
         <span className="font-medium">{c.name}</span>
         <span className="text-sm text-muted">
           {count === 1 ? '1 model' : `${count} models`}{!c.remember && ', until this tab closes'}
@@ -116,6 +123,27 @@ function Remember({ value, onChange }: { value: boolean; onChange: (v: boolean) 
   );
 }
 
+/**
+ * Masks a key without type="password", which makes browsers offer to save it as a login
+ * (and sync it to the user's account). The data attributes tell password managers to skip it.
+ */
+function SecretInput(props: ComponentProps<'input'>) {
+  return (
+    <input
+      {...props}
+      type="text"
+      className="field secret"
+      autoComplete="off"
+      autoCorrect="off"
+      autoCapitalize="none"
+      spellCheck={false}
+      data-1p-ignore
+      data-lpignore="true"
+      data-bwignore
+    />
+  );
+}
+
 function KeyForm({ preset, remember: initial = true, onDone }: { preset: Preset; remember?: boolean; onDone: () => void }) {
   const [key, setKey] = useState('');
   const [remember, setRemember] = useState(initial);
@@ -140,7 +168,7 @@ function KeyForm({ preset, remember: initial = true, onDone }: { preset: Preset;
 
   return (
     <form onSubmit={submit} className="space-y-3 px-2 pt-2 pb-3">
-      <input className="field" type="password" autoComplete="off" spellCheck={false} autoFocus data-autofocus aria-label={`${preset.name} key`} placeholder={`Paste your ${preset.name} key`} value={key} onChange={(e) => setKey(e.target.value)} />
+      <SecretInput autoFocus data-autofocus aria-label={`${preset.name} key`} placeholder={`Paste your ${preset.name} key`} value={key} onChange={(e) => setKey(e.target.value)} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Remember value={remember} onChange={setRemember} />
         <a className="inline-flex items-center gap-1 text-sm underline underline-offset-2" href={preset.keyUrl} target="_blank" rel="noreferrer">
@@ -153,9 +181,9 @@ function KeyForm({ preset, remember: initial = true, onDone }: { preset: Preset;
   );
 }
 
-function CustomForm({ existing, onDone }: { existing?: Connection; onDone: () => void }) {
-  const [name, setName] = useState(existing?.name ?? '');
-  const [url, setUrl] = useState(existing?.baseURL ?? '');
+function CustomForm({ existing, start, onDone }: { existing?: Connection; start?: { name: string; baseURL: string }; onDone: () => void }) {
+  const [name, setName] = useState(existing?.name ?? start?.name ?? '');
+  const [url, setUrl] = useState(existing?.baseURL ?? start?.baseURL ?? '');
   const [key, setKey] = useState('');
   const [remember, setRemember] = useState(existing?.remember ?? true);
   const [busy, setBusy] = useState(false);
@@ -195,8 +223,11 @@ function CustomForm({ existing, onDone }: { existing?: Connection; onDone: () =>
     <form onSubmit={submit} className="space-y-3 px-2 pt-2 pb-3">
       <input className="field" aria-label="Name" placeholder="Name, such as Ollama" value={name} onChange={(e) => setName(e.target.value)} autoFocus data-autofocus />
       <input className="field" aria-label="Address" placeholder="http://localhost:11434/v1" inputMode="url" value={url} onChange={(e) => { setUrl(e.target.value); setUnlisted(false); }} />
-      <input className="field" type="password" autoComplete="off" aria-label="Key" placeholder={existing?.apiKey ? 'Leave empty to keep the saved key' : 'Key, if it needs one'} value={key} onChange={(e) => setKey(e.target.value)} />
-      <p className="text-sm text-muted">The server must allow requests from this site. For Ollama, set OLLAMA_ORIGINS to {location.origin}.</p>
+      <SecretInput aria-label="Key" placeholder={existing?.apiKey ? 'Leave empty to keep the saved key' : 'Key, if it needs one'} value={key} onChange={(e) => setKey(e.target.value)} />
+      {/* Ollama already allows pages served from this computer. */}
+      {!['localhost', '127.0.0.1'].includes(location.hostname) && (
+        <p className="text-sm text-muted">The server must allow requests from this site. For Ollama, set OLLAMA_ORIGINS to {location.origin} and restart it.</p>
+      )}
       <div className="flex flex-wrap items-center gap-4">
         <Remember value={remember} onChange={setRemember} />
         <button className="btn-main ml-auto" disabled={!name.trim() || !url.trim() || busy}>{busy ? 'Checking…' : unlisted ? 'Save anyway' : 'Save endpoint'}</button>

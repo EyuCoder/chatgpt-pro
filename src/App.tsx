@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Menu } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from './components/Icon';
 import { Composer } from './components/Composer';
 import { Keys } from './components/Keys';
 import { MAX_MODELS, ModelPicker } from './components/ModelPicker';
@@ -10,7 +11,7 @@ import { connections, reloadConnections } from './lib/connections';
 import { db, type ModelRef } from './lib/db';
 import { send, stop, turnsOf } from './lib/engine';
 import { useAnyLive } from './lib/live';
-import { PRESETS } from './lib/presets';
+import { LOCAL_SERVERS, PRESETS } from './lib/presets';
 import { createStore, readJSON } from './lib/store';
 
 const LINEUP_KEY = 'omnichat.lineup';
@@ -157,17 +158,21 @@ function Welcome({ onConnect }: { onConnect: (presetId: string) => void }) {
       <p className="mt-4 max-w-xl text-lg text-muted">Add a key from any provider to start. It stays in this browser and is sent only to that provider.</p>
       <ul className="mt-8 grid gap-2 sm:grid-cols-2">
         {PRESETS.map((p) => (
-          <li key={p.id}><Provider color={p.color} name={p.name} note={p.note} onClick={() => onConnect(p.id)} /></li>
+          <li key={p.id}><Provider id={p.id} color={p.color} name={p.name} note={p.note} onClick={() => onConnect(p.id)} /></li>
         ))}
-        <li><Provider color="#a58b3c" name="Custom endpoint" note="Ollama and others" onClick={() => onConnect('custom')} /></li>
+        {LOCAL_SERVERS.map((s) => (
+          <li key={s.id}><Provider id={s.id} color="#a58b3c" name={s.name} note={s.note} onClick={() => onConnect(s.id)} /></li>
+        ))}
+        <li><Provider id="custom" color="#a58b3c" name="Custom endpoint" note="Any compatible server" onClick={() => onConnect('custom')} /></li>
       </ul>
     </section>
   );
 }
 
-function Provider({ color, name, note, onClick }: { color: string; name: string; note?: string; onClick: () => void }) {
+function Provider({ id, color, name, note, onClick }: { id: string; color: string; name: string; note?: string; onClick: () => void }) {
   return (
     <button className="flex w-full items-center gap-3 rounded-r-lg border-l-4 bg-surface px-4 py-3 text-left hover:bg-hover" style={{ borderColor: color }} onClick={onClick}>
+      <Icon name={id} size={20} />
       <span className="font-semibold">{name}</span>
       <span className="ml-auto text-sm text-muted">{note}</span>
     </button>
